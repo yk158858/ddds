@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>播放器</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html { 
+            width: 100%; height: 100%; 
+            overflow: hidden; background: #000;
+            display: flex; align-items: center; justify-content: center;
+        }
+        /* 视频容器+加载动画+封面层 */
+        .video-container {
+            position: relative;
+            max-width: 100vw; max-height: 100vh;
+        }
+        /* 核心播放器：自适应横竖屏，无黑边 */
+        #onlineVideo {
+            width: auto; height: auto;
+            max-width: 100%; max-height: 100%;
+            object-fit: cover;
+            cursor: pointer;
+            border-radius: 8px; /* 圆角更精致，可删除 */
+        }
+        /* 加载动画（居中白色旋转） */
+        .loading {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 48px; height: 48px;
+            border: 4px solid rgba(255,255,255,0.2);
+            border-top-color: #fff; border-radius: 50%;
+            animation: spin 1.2s linear infinite;
+            z-index: 10;
+            display: none;
+        }
+        /* 错误提示（加载失败显示） */
+        .error-tip {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff; font-size: 16px;
+            z-index: 10;
+            display: none;
+        }
+        /* 旋转动画 */
+        @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="video-container">
+        <div class="loading" id="loading"></div>
+        <div class="error-tip" id="errorTip">视频加载失败，请检查链接是否有效</div>
+        <!-- 核心播放器：src填视频直链即可 -->
+        <video
+            id="onlineVideo"
+            src="https://img.naixiai.cn/2025/12/16/lv_0_20251216153252.mp4"  <!-- ✅ 替换为你的视频直链 -->
+            controls
+            poster="https://xxx.com/封面图直链.jpg"  <!-- ✅ 可选：替换封面直链，提升体验 -->
+            playsinline
+            preload="metadata"  <!-- 仅加载视频信息（不加载内容），提速省流量 -->
+        >
+            你的浏览器不支持HTML5视频，请更新浏览器~
+        </video>
+    </div>
+
+    <script>
+        const video = document.getElementById('onlineVideo');
+        const loading = document.getElementById('loading');
+        const errorTip = document.getElementById('errorTip');
+
+        // 1. 点击播放/暂停（配合加载动画）
+        video.addEventListener('click', () => {
+            if (video.paused) {
+                loading.style.display = 'block';
+                video.play().then(() => {
+                    loading.style.display = 'none';
+                    errorTip.style.display = 'none';
+                }).catch(() => {
+                    loading.style.display = 'none';
+                    errorTip.style.display = 'block';
+                });
+            } else {
+                video.pause();
+            }
+        });
+
+        // 2. 自动适配视频横竖屏（无需手动设置）
+        video.onloadedmetadata = () => {
+            const isLandscape = video.videoWidth > video.videoHeight;
+            if (isLandscape) {
+                video.style.width = '100vw';
+                video.style.height = 'auto';
+            } else {
+                video.style.height = '100vh';
+                video.style.width = 'auto';
+            }
+        };
+
+        // 3. 视频加载失败触发提示
+        video.addEventListener('error', () => {
+            loading.style.display = 'none';
+            errorTip.style.display = 'block';
+        });
+
+        // 4. 进度记忆（刷新/重新打开仍保留上次播放位置，可选功能）
+        // 页面加载时恢复进度
+        window.onload = () => {
+            const videoId = video.src.split('/').pop(); // 用视频文件名当唯一标识
+            const savedTime = localStorage.getItem(`videoProgress_${videoId}`);
+            if (savedTime) video.currentTime = Number(savedTime);
+        };
+        // 播放时每3秒保存一次进度
+        video.addEventListener('timeupdate', () => {
+            const videoId = video.src.split('/').pop();
+            localStorage.setItem(`videoProgress_${videoId}`, video.currentTime);
+        });
+    </script>
+</body>
+</html>
